@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_dd_val_rates",
+  "source_file": "DR_1461_Nutriband_DD_Val.sas",
+  "source_blob_sha": "596d0c6c88e740e2ddae97e98997ad13764a49d5",
+  "source_commit": "c4428ccb6438264a70f5603bfc3f76eff7498a75",
+  "notes": "Diversion rate table (format definitions, PROC SQL joins, gamma-based confidence limits). Sample libraries sum, dpop, iqvia are built in autoexec.sas; the %include of the pathnames file, the iqvia libname and the GUI-only helpbrowser option were removed, everything else is as written."
+}

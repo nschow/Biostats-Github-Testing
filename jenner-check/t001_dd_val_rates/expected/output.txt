@@ -1,0 +1,41 @@
+                                                   The Jenner System             12:22 Saturday, November 28, 2026     1
+
+                                 Obs    YEARQUARTER    ZIP    CASES    OUTCOME      DG
+
+                                   1       20181        39      0      Diversion     1
+                                   2       20181       997      3      Diversion     1
+                                   4       20181        39      0      Diversion     2
+                                   5       20181       997      3      Diversion     2
+                                   7       20181        39      0      Diversion     3
+                                   8       20181       997      3      Diversion     3
+                                  10       20181        39      0      Diversion     4
+                                  11       20181       997      3      Diversion     4
+                                  13       20181        39      0      Diversion     4
+                                  14       20181       997      3      Diversion     4
+                                  16       20181        39      0      Diversion     4
+                                  17       20181       997      3      Diversion     4
+                                  19       20182        39      1      Diversion     1
+                                  20       20182       997      4      Diversion     1
+                                  22       20182        39      1      Diversion     2
+                                  23       20182       997      4      Diversion     2
+                                  25       20182        39      1      Diversion     3
+                                  26       20182       997      4      Diversion     3
+                                  28       20182        39      1      Diversion     4
+                                  29       20182       997      4      Diversion     4
+                                  31       20182        39      1      Diversion     4
+                                  32       20182       997      4      Diversion     4
+                                  34       20182        39      1      Diversion     4
+                                  35       20182       997      4      Diversion     4
+                                  37       20224        39      3      Diversion     1
+                                  38       20224       997      1      Diversion     1
+                                  40       20224        39      3      Diversion     2
+                                  41       20224       997      1      Diversion     2
+                                  43       20224        39      3      Diversion     3
+                                  44       20224       997      1      Diversion     3
+                                  46       20224        39      3      Diversion     4
+                                  47       20224       997      1      Diversion     4
+                                  49       20224        39      3      Diversion     4
+                                  50       20224       997      1      Diversion     4
+                                  52       20224        39      3      Diversion     4
+                                  53       20224       997      1      Diversion     4
+
