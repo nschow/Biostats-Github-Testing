@@ -1,0 +1,339 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          /* sample data standing in for the RADARS libraries the script reads */
+5          libname sum '.';
+NOTE: Library SUM assigned path=..
+6          libname dpop '.';
+NOTE: Library DPOP assigned path=..
+7          libname iqvia '.';
+NOTE: Library IQVIA assigned path=..
+8          libname nmufmt '.';
+NOTE: Library NMUFMT assigned path=..
+9
+10         data sum.ddsummaryfile4q22;
+11         	do yearquarter = 20181, 20182, 20224;
+12         		do drug = 840, 210, 1110, 810, 820, 830, 999;
+13         			do zip = 039, 997, 100;
+14         				cases = mod(yearquarter + drug + zip, 5);
+15         				output;
+16         			end;
+17         		end;
+18         	end;
+19         run;
+NOTE: DATA SUM.DDSUMMARYFILE4Q22
+
+
+NOTE: The data set SUM.DDSUMMARYFILE4Q22 has 63 observations and 4 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+20
+21         data dpop.rmpds_popest_zcta3_acs5;
+22         	do yearquarter = 20181, 20182, 20224;
+23         		do zip = 039, 997, 100;
+24         			pop = 10000 + zip * 10;
+25         			output;
+26         		end;
+27         	end;
+28         run;
+NOTE: DATA DPOP.RMPDS_POPEST_ZCTA3_ACS5
+
+
+NOTE: The data set DPOP.RMPDS_POPEST_ZCTA3_ACS5 has 9 observations and 3 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+29
+30         data iqvia.denominators;
+31         	do yearquarter = 20181, 20182, 20224;
+32         		do dg = 1 to 4;
+33         			do zip = 039, 997, 100;
+34         				rx = 500 + dg * 25 + zip;
+35         				dd_weight = 1.1;
+36         				output;
+37         			end;
+38         		end;
+39         	end;
+40         run;
+NOTE: DATA IQVIA.DENOMINATORS
+
+
+NOTE: The data set IQVIA.DENOMINATORS has 36 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+41
+42
+43         /******************************************************************************
+44         PROGRAM NAME:	DR 1461 Nutriband DD Val
+45
+46         SAS Version:	9.4
+47
+48         PURPOSE:
+49
+50         Analysis Time Period:
+51
+52         INPUT FILES:
+53         OUTPUT FILES:
+54
+55         AUTHOR:	NS
+56
+57         DATE CREATED: 12/20/2023
+58
+59         Validated By:
+60
+61         NOTES:
+62         *surveillance period starts in 2018Q1;
+63
+64         *******************************************************************************/
+65
+66         options noformdlim='_'  mprint mlogic msglevel=i validvarname=UPCASE label ;
+NOTE: Option NOFORMDLIM changed to _.
+NOTE: Option MSGLEVEL changed to I.
+NOTE: Option VALIDVARNAME changed to UPCASE.
+67         ods escapechar='^';
+68         options nofmterr;
+69         options fmtsearch=(nmufmt);
+NOTE: Option FMTSEARCH changed to NMUFMT.
+70
+71         /* RADARS Pathnames.sas not available here: libnames sum, dpop, iqvia and nmufmt are set up in autoexec.sas */
+72         /* iqvia libname defined in autoexec.sas */
+73
+74
+75         *define yearquarter variables;
+76         %let yyyyq = 20224;
+77         %let yyqq = 22q4;
+78         %let qqyy = 4q22;
+79
+80         Proc Format;
+81         /*Drug Codes*/
+82         Value $dgf
+83         	"_01" = "Buprenorphine Transdermal Patches"
+84         	"_02" = "Fentanyl Transdermal Patches"
+85         	"_03" = "Methylphenidate Transdermal Patches"
+86         	"_04" = "Buprenorphine Sublingual Tablets and Buccal Films"
+87         	;
+88         Value $outcomef
+89         "abmis"     = "Abuse or Misuse"
+90         "abuse"     = "Abuse"
+91         	"misuse"    = "Misuse"
+92         	"diversion" = "Diversion"
+93         	"unint"     = "Unintentional Exposures"
+94         	;
+95         Value threef
+96         	0		= [comma20.3]
+97         	0<-<0.001	= '<0.001'
+98         	0.001-high 	= [comma20.3]
+99         	;
+100        Value onef
+101        	0		= [comma20.1]
+102        	0<-<0.1	= '<0.1'
+103        	0.1-high 	= [comma20.1]
+104        	;
+105        Value zerof
+106        	0		= [comma20.0]
+107        	0<-<1		= '<1'
+108        	1-high 	= [comma20.0]
+109        	;
+110        Run;
+NOTE: PROC FORMAT library=WORK
+
+NOTE: FORMAT $dgf defined (4 ranges).
+NOTE: FORMAT $outcomef defined (5 ranges).
+NOTE: FORMAT threef defined (3 ranges).
+NOTE: FORMAT onef defined (3 ranges).
+NOTE: FORMAT zerof defined (3 ranges).
+111
+112
+113        *build rate table;
+114        *dg, yearquarter, cases, denominators of population and prescriptions dispensed;
+115
+116        data dd_sum_&yyqq.;
+117        	set sum.ddsummaryfile&qqyy.;
+118        	where yearquarter >= 20181 and drug in (840 210 1110 810 820 830);
+119        	outcome = "Diversion";
+120        	if drug = 840 then dg = 1;
+121        	if drug = 210 then dg = 2;
+122        	if drug = 1110 then dg = 3;
+123        	if drug in (810 820 830) then dg = 4;
+124        	keep dg yearquarter zip cases outcome;
+125        run;
+NOTE: DATA WORK.DD_SUM_22Q4
+
+
+NOTE: There were 54 observations read from the data set SUM.DDSUMMARYFILE4Q22.
+      WHERE (yearquarter>=20181) and drug in (840, 210, 1110, 810, 820, 830);
+NOTE: The data set WORK.DD_SUM_22Q4 has 54 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+126
+127        proc print data=dd_sum_&yyqq.;
+128        	where zip in (039 997);
+129        run;
+NOTE: PROC PRINT data=WORK.DD_SUM_22Q4
+
+NOTE: PROC PRINT completed: 36 observations printed, 5 variables
+130
+131        *sum cases by dg, yearquarter, zip;
+132        proc sql;
+133        	create table dd_sum_yq_zip
+134        	as select dg, yearquarter, zip, sum(cases) as cases, outcome
+135        	from dd_sum_&yyqq.
+136        	group by dg,yearquarter, zip, outcome;
+137        quit;
+NOTE: PROC SQL 
+
+NOTE: Table WORK.DD_SUM_YQ_ZIP created.
+NOTE: PROC SQL statement used.
+138
+139
+140        *read in IQVIA denominators;
+141        data iqvia;
+142        	set iqvia.denominators;
+143        run;
+NOTE: DATA WORK.IQVIA
+
+
+NOTE: There were 36 observations read from the data set IQVIA.DENOMINATORS.
+NOTE: The data set WORK.IQVIA has 36 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+144
+145        *get population denominators;
+146        data pop;
+147        	set dpop.rmpds_popest_zcta3_acs5;
+148        	where yearquarter >= 20181 and yearquarter <= &yyyyq.;
+149        	keep yearquarter zip pop;
+150        run;
+NOTE: DATA WORK.POP
+
+
+NOTE: There were 9 observations read from the data set DPOP.RMPDS_POPEST_ZCTA3_ACS5.
+      WHERE (yearquarter>=20181) and (yearquarter<=20224);
+NOTE: The data set WORK.POP has 9 observations and 3 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+151
+152        *merge pop and iqvia onto main dataset by zip and yearquarter;
+153        *if row is missing from IQVIA, there is 0 dispensing for that drug group in that zipcode;
+154        proc sql;
+155        	create table dd_sum_&yyqq._full
+156        	as select x.*,
+157        			  case when iqvia.yearquarter is null and iqvia.zip is null and iqvia.dg is null then 0
+158        			  else iqvia.rx
+159        		      end as rx,
+160        			  iqvia.dd_weight,
+161        			  pop.pop
+162        	from dd_sum_yq_zip as x
+163        	left join iqvia
+164        	on x.yearquarter = iqvia.yearquarter and x.zip = iqvia.zip and x.dg = iqvia.dg
+165        	left join pop
+166        	on x.yearquarter=pop.yearquarter and x.zip =pop.zip;
+167        quit;
+NOTE: PROC SQL 
+
+NOTE: Table WORK.DD_SUM_22Q4_FULL created.
+NOTE: PROC SQL statement used.
+168
+169        *sum by yearquarter for rates table;
+170
+171        proc sql;
+172        	create table rates_base as select
+173        		dg,
+174        		yearquarter,
+175        		sum(cases) as cases,
+176        		outcome,
+177        		sum(rx) as rx format 12.7,
+178        		sum(pop) as pop format 12.7
+179        	from dd_sum_22q4_full
+180        	group by dg, yearquarter, outcome;
+181        quit;
+NOTE: PROC SQL 
+
+NOTE: Table WORK.RATES_BASE created.
+NOTE: PROC SQL statement used.
+182
+183        *calculate rates;
+184
+185        data rates;
+186        	set rates_base;
+187
+188        	if cases=0 then do;
+189        		poprate = 0;
+190        		rxrate = 0;
+191
+192        		up = -log(1-(.975));
+193        		low = 0;
+194        	end;
+195
+196        	else do;
+197        		poprate = (cases/pop)*100000;
+198        		rxrate = (cases/rx)*10000;
+199        		up = gaminv((1 + (.95))/2, (cases) + 1);
+200        		low = gaminv((1 - (.95))/2, (cases));
+201        	end;
+202
+203        	pop_low = (low/pop)*100000;
+204        	pop_up = (up/pop)*100000;
+205
+206        	rx_low = (low/rx)*10000;
+207        	rx_up = (up/rx)*10000;
+208
+209        	poprate_f= strip(put(poprate, threef.))||"^n(" || strip(put(pop_low, threef.))|| ",^{unicode 00A0}" || strip(put(pop_up, threef.)) || ")";
+210
+211        	rxrate_bi = strip(put(rxrate, threef.))||"^n(" || strip(put(rx_low, threef.))|| ",^{unicode 00A0}" || strip(put(rx_up, threef.)) || ")";
+212
+213        run;
+NOTE: DATA WORK.RATES
+
+
+NOTE: There were 12 observations read from the data set WORK.RATES_BASE.
+NOTE: The data set WORK.RATES has 12 observations and 16 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+214
+215        *create dataset for modeling;
+216
+217        data data_model;
+218        	set rates;
+219        	log_rx = log(rx);
+220
+221        	keep dg yearquarter cases log_rx ;
+222        run;
+NOTE: DATA WORK.DATA_MODEL
+
+
+NOTE: There were 12 observations read from the data set WORK.RATES.
+NOTE: The data set WORK.DATA_MODEL has 12 observations and 4 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+223
+224        proc sort data=data_model; by dg; run;
+NOTE: PROC SORT data=WORK.DATA_MODEL
+
+NOTE: There were 12 observations read from the data set WORK.DATA_MODEL.
+NOTE: The data set WORK.DATA_MODEL has 12 observations and 4 variables.
+NOTE: PROC SORT statement used.
+225
+226
+227
+228
+229
+230
+231
+232
+233
+234
+235
+236
+237
+238
+239
+240
